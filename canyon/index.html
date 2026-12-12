@@ -77481,10 +77481,23 @@ exports.ZeroStencilOp = ZeroStencilOp;
 exports.createCanvasElement = createCanvasElement;
 
 return exports;
-})({});</script></head>
+})({});</script><style>
+.controls:not([hidden]){display:flex;z-index:3}
+.controls .controlcluster:first-child{visibility:hidden}
+.controls .controlcluster:last-child{display:block}
+.throttle-pack{box-sizing:border-box;pointer-events:auto;display:grid;grid-template-columns:1fr;justify-items:center;gap:3px;padding:6px 5px 5px;width:78px;background:linear-gradient(145deg,#293b42,#111d24);border:1px solid #9aaca58f;border-radius:12px;color:#e3ede8;box-shadow:0 6px 14px #08151975;font:700 10px/1.05 system-ui;letter-spacing:.07em}
+.throttle-action{display:flex;align-items:stretch;gap:1px}
+.throttle-scale{display:flex;flex-direction:column;justify-content:space-between;font-size:8px;color:#bdd2ca;padding:8px 0}
+#thrust-lever{width:37px;height:102px;min-height:0;margin:0;writing-mode:vertical-lr;direction:rtl;accent-color:#f1c878;cursor:ns-resize;touch-action:none}
+#thrust-lever:focus-visible{outline:2px solid #ffe6aa;outline-offset:1px;border-radius:5px}
+#thrust-pct{font-variant-numeric:tabular-nums;color:#ffe1a1;min-width:3ch;text-align:center}
+.throttle-pack button{min-height:36px;width:100%;margin-top:2px;border-radius:7px}
+#v21-flightbar .v21-gear{margin-right:86px;margin-bottom:0}
+@media(max-height:500px){#thrust-lever{height:78px}.throttle-pack button{min-height:29px}}
+</style></head>
 <body><canvas id="view" aria-label="Three-dimensional canyon flight view"></canvas><div class="v2-gauges" id="v2-gauges" hidden><span id="v2-points">0 pts</span><span id="v2-combo">Combo ×1</span><span id="v2-power">No active power</span></div>
 <div class="overlay"><div class="heading"><div><div class="tag">FLIGHT ARCADE / V3.1</div><div class="name">Canyon Approach</div></div><div class="numbers" id="hud"><div><span>ALT</span><strong id="alt">135</strong></div><div><span>SPEED</span><strong id="spd">240</strong></div><div><span>GATES</span><strong id="gates">0/4</strong></div><button id="pause" class="pause" aria-label="Pause">Ⅱ</button></div></div><div class="blank"></div><div id="mission" class="mission">Line up with the amber gate</div><div class="hint">W/S or ↑/↓: pitch · A/D or ←/→: bank · Shift: thrust · Space: brake</div></div>
-<div class="controls" id="controls" hidden><div class="controlcluster"><button data-key="ArrowLeft">← Bank</button><button data-key="ArrowRight">Bank →</button><button data-key="ArrowUp">↑ Climb</button><button data-key="ArrowDown">↓ Dive</button></div><div class="controlcluster"><button data-key="Shift">Thrust</button><button data-key=" ">Brake</button></div></div>
+<div class="controls" id="controls" hidden><div class="controlcluster"><button data-key="ArrowLeft">← Bank</button><button data-key="ArrowRight">Bank →</button><button data-key="ArrowUp">↑ Climb</button><button data-key="ArrowDown">↓ Dive</button></div><div class="controlcluster"><div id="turbo-panel" class="throttle-pack"><label for="thrust-lever">THRUST</label><div class="throttle-action"><div class="throttle-scale" aria-hidden="true"><span>MAX</span><span>50</span><span>IDLE</span></div><input id="thrust-lever" type="range" min="0" max="100" step="1" value="0" aria-label="Thrust lever" aria-orientation="vertical"></div><output id="thrust-pct" for="thrust-lever">0%</output><button type="button" data-key=" ">Brake</button></div></div></div>
 <div id="modal" class="modal"><div class="box"><div class="tag">COASTAL TRAINING RUN</div><h1 id="title">Canyon<br>Approach</h1><p id="desc">Race through the canyon, fight the crosswind, and brake to touch down. Power-ups are optional; the runway is not.</p><div id="brief" class="brief"><span>Crosswind challenge</span><span>Gold: Boost</span><span>Cyan: Stabilizer</span></div><button id="start">Start flight</button><button type="button" class="sound-toggle" id="sound" aria-pressed="false">Sound: Off</button><small id="foot">Keyboard or touch · Arcade flight, not flight training</small></div></div>
 <script>
 'use strict';
@@ -77822,7 +77835,8 @@ update=function(dt){
  const lr=Number(active('ArrowRight','d'))-Number(active('ArrowLeft','a'));
  const ud=Number(active('ArrowUp','w'))-Number(active('ArrowDown','s'));
  const brake=active(' '), thrust=active('Shift'), low=y<42&&z>runway.start-280&&Math.abs(x)<100;
- const target=brake?124:v2.boost>0?(thrust?412:372):thrust?344:240;
+ const lever=window.canyonThrottle?.value;
+ const target=brake?124:thrust?(v2.boost>0?412:344):lever!=null?Math.min(412,108+236*lever+(v2.boost>0?68:0)):v2.boost>0?372:240;
  const zone=v2Winds.find(q=>z>=q.from&&z<q.to);
  v2.wind=v2Steer(zone)*(v2.stabilizer>0?.23:1);
  s=mix(s,target,clamp(dt*(brake?2.45:1.55),0,1));
@@ -78204,8 +78218,10 @@ reset();
   const keyBank=direction(active('ArrowRight','d'),active('ArrowLeft','a'));
   const keyPitch=direction(active('ArrowUp','w'),active('ArrowDown','s'));
   const command=(name,fallback)=>Number.isFinite(raw[name])&&Math.abs(raw[name])>.05?clamp(raw[name],-1,1):fallback;
-  return {bank:keyBank||command('bank',0),pitch:keyPitch||command('pitch',0),throttle:Number.isFinite(raw.throttle)?clamp(raw.throttle,0,1):null,
-   brake:!!raw.brake||active(' '),thrust:!!raw.thrust||active('Shift'),gearDown:isGearDown(raw)};
+  const lever=window.canyonThrottle?.value;
+  const throttle=Number.isFinite(raw.throttle)?clamp(raw.throttle,0,1):active('Shift')?1:lever??null;
+  return {bank:keyBank||command('bank',0),pitch:keyPitch||command('pitch',0),throttle,
+   brake:!!raw.brake||active(' '),thrust:!!raw.thrust||active('Shift')||(throttle??0)>=.85,gearDown:isGearDown(raw)};
  }
  function takeoff(dt,a){
   const throttle=a.throttle??(a.thrust?1:0);
@@ -78228,7 +78244,7 @@ reset();
   if(s>=166&&a.pitch>.24&&state.pitchAngle>.061){
    state.phase='airborne';y=16;vy=14;state.pitchAngle=.145;v2Toast('AIRBORNE / follow the canyon',2.4);
    state.status='CLIMB / hold thrust toward the first gate';
-  } else state.status=s>=166?'ROTATE / gently raise the nose':'TAKEOFF ROLL / hold thrust to 166';
+  } else state.status=s>=166?'ROTATE / gently raise the nose':'TAKEOFF ROLL / set thrust to MAX';
  }
  function handleCourse(dt,px,py,prev){
   flash=Math.max(0,flash-dt);v2.boost=Math.max(0,v2.boost-dt);v2.stabilizer=Math.max(0,v2.stabilizer-dt);
@@ -78344,7 +78360,7 @@ reset();
   if(live){
    physicsHud.textContent=state.status;
    if(state.phase==='landing-roll')$('mission').textContent='On the runway: steer gently and hold Brake';
-   if(state.phase==='takeoff-roll')$('mission').textContent=s>=166?'Rotate: W / ↑, or pull yoke down':'Departure: hold Shift or Thrust to build speed';
+   if(state.phase==='takeoff-roll')$('mission').textContent=s>=166?'Rotate: W / ↑, or pull yoke down':'Departure: set Thrust to MAX (or hold Shift)';
   }
  };
  if(mode==='menu'){clear();placeDeparture();}
@@ -78434,7 +78450,8 @@ render=function(){
  if(mode==='paused'&&previous==='flying')stopRadio();
  if(enabled&&ctxA&&ctxA.state==='running'){
   const t=ctxA.currentTime, flying=mode==='flying'&&!document.hidden;
-  motorGain.gain.setTargetAtTime(flying ? .16 : 0,t,.09);
+  const power=active('Shift')?1:window.canyonThrottle?.value;
+  motorGain.gain.setTargetAtTime(flying ? (power==null?.16:.09+.105*power) : 0,t,.09);
   windGain.gain.setTargetAtTime(flying?Math.min(.045,s/8200):0,t,.11);
   drone1.frequency.setTargetAtTime(29+s*.115,t,.11);drone2.frequency.setTargetAtTime(37+s*.168,t,.11);
   musicGain.gain.setTargetAtTime(flying?(speaking ? .095 : z>3300 ? .15 : .33):0,t,.08);
@@ -78822,7 +78839,7 @@ let stepJetSurfaces=()=>{};
  const tip=document.createElement('div');tip.id='takeoff-nudge';tip.hidden=true;
  tip.setAttribute('role','status');tip.setAttribute('aria-live','polite');document.body.append(tip);
  let completed=false, stage='', lastX=-1,lastY=-1;
- const key='canyon-takeoff-nudge-seen-v2';
+ const key='canyon-takeoff-nudge-seen-v3';
  try{completed=sessionStorage.getItem(key)==='yes';}catch{}
  const updateHint=()=>{
   const flight=window.flightPhysicsV21?.telemetry;
@@ -78832,9 +78849,9 @@ let stepJetSurfaces=()=>{};
   if(completed||!mobile.matches||mode!=='flying'||flight?.mode!=='physics'||flight?.phase!=='takeoff-roll'){
     tip.hidden=true;return;
   }
-  const go=flight.s>=166, next=go?'rotate':'thrust', el=go?$('v21-yoke'):document.querySelector('[data-key="Shift"]');
+  const go=flight.s>=166, next=go?'rotate':'thrust', el=go?$('v21-yoke'):$('thrust-lever');
   if(!el||!el.getClientRects().length){tip.hidden=true;return;}
-  if(stage!==next){stage=next;tip.dataset.stage=next;tip.textContent=go?'Keep Thrust held · pull yoke down':'Hold Thrust';}
+  if(stage!==next){stage=next;tip.dataset.stage=next;tip.textContent=go?'Pull yoke down':'Slide Thrust up to MAX';}
   tip.hidden=false;
   const r=el.getBoundingClientRect(),center=r.x+r.width*.5;
   const x=Math.round(Math.max(8,Math.min(innerWidth-tip.offsetWidth-8,center-tip.offsetWidth*.5)));
@@ -78844,5 +78861,69 @@ let stepJetSurfaces=()=>{};
  };
  const draw=render;render=function(){draw();updateHint();};
 })();
+(()=>{
+ const input=$('thrust-lever'), display=$('thrust-pct');
+ let value=null;
+ window.canyonThrottle=Object.freeze({get value(){return value;}});
+ input.addEventListener('input',()=>{
+   value=Number(input.value)/100;
+   display.textContent=input.value+'%';
+   input.setAttribute('aria-valuetext',input.value+' percent');
+ });
+ for(const type of ['keydown','keyup'])input.addEventListener(type,e=>{
+   if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))e.stopPropagation();
+ });
+ const resetFlight=reset;
+ reset=function(){resetFlight();value=null;input.value='0';display.textContent='0%';input.setAttribute('aria-valuetext','0 percent');};
+})();
+/* Canyon V3.2 instrument HUD. Inject directly before final startup. */
+{
+ const h=$('hud'), speed=$('spd'), points=$('v2-points'), gates=$('gates');
+ const scoreCell=speed.parentElement;
+ scoreCell.classList.add('instrument-counter','instrument-score');
+ scoreCell.firstElementChild.textContent='SCORE';scoreCell.append(points);
+ gates.parentElement.classList.add('instrument-counter','instrument-route');
+ gates.previousElementSibling.textContent='GATES';
+ const panel=document.createElement('section');panel.className='instrument-speed';panel.setAttribute('aria-label','Airspeed in game units');
+ panel.innerHTML='<header>SPD <small>SIM</small></header><div class="instrument-track"><div class="instrument-ticks" aria-hidden="true"></div><div class="instrument-window"></div></div>';
+ panel.querySelector('.instrument-window').append(speed);
+ h.closest('.overlay').append(panel);
+ const track=panel.querySelector('.instrument-ticks'), rows=[];
+ for(let i=0;i<9;i++){
+   const tick=document.createElement('div');tick.className='instrument-tick';
+   const label=document.createElement('b');tick.append(label);track.append(tick); rows.push(label);
+ }
+ const css=document.createElement('style');css.textContent=
+ '.instrument-speed{--tick:15px;position:absolute;left:clamp(10px,2.4vw,27px);top:45%;transform:translateY(-42%);width:74px;color:#e7faff;font:700 11px/1 ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums;pointer-events:none;z-index:2}'+
+ '.overlay:has(#hud[hidden]) .instrument-speed{display:none}'+
+ '.instrument-speed header{display:flex;justify-content:space-between;padding:5px 6px;background:#102732f5;border:1px solid #8cc2c975;border-bottom:0;border-radius:4px 4px 0 0;letter-spacing:.1em;color:#9be1e6}.instrument-speed small{font-size:8px;color:#b5cdd1}'+
+ '.instrument-track{position:relative;height:130px;overflow:hidden;background:linear-gradient(90deg,#0d2832f2,#173c49e6);border:1px solid #8cc2c975;border-radius:0 0 5px 5px}.instrument-track:after{content:"";position:absolute;right:5px;top:0;bottom:0;width:1px;background:#a5dce17d;pointer-events:none}'+
+ '.instrument-ticks{position:absolute;top:50%;width:100%;height:0}.instrument-tick{position:absolute;left:6px;right:5px;height:12px;display:flex;align-items:center;justify-content:space-between}.instrument-tick:after{content:"";width:8px;border-top:1px solid #a5dce18c}.instrument-tick.major:after{width:15px;border-color:#e4faff}.instrument-tick b{font-size:10px;font-weight:600}.instrument-tick.off{visibility:hidden}'+
+ '.instrument-window{position:absolute;z-index:1;right:5px;top:50%;transform:translateY(-50%);height:24px;min-width:50px;display:grid;place-items:center;background:#08222bf5;border:1px solid #a2fae6;color:#e3fff8;box-shadow:0 1px 5px #0007;border-radius:3px}.instrument-window:after{content:"";position:absolute;right:-5px;top:50%;margin-top:-4px;border-left:4px solid #a2fae6;border-block:4px solid transparent}.instrument-window strong{font:800 17px/1 ui-monospace,Consolas,monospace}'+
+ '.numbers .instrument-counter{border-radius:4px;background:#102732ef;border-color:#8cc2c975}.numbers .instrument-score{border-top:2px solid #e8ba74}.numbers .instrument-route{border-top:2px solid #6cc9ce}.numbers .instrument-score #v2-points{display:block;font:800 clamp(11px,1.7vw,18px)/1.25 ui-monospace,Consolas,monospace;color:#ffe1a0;white-space:nowrap;letter-spacing:0}.numbers .instrument-route strong{color:#c4f6fb;font-family:ui-monospace,Consolas,monospace}.numbers .instrument-counter span:first-child{letter-spacing:.12em}'+
+ '@media(max-width:600px){.instrument-speed{--tick:12px;left:8px;top:40%;width:54px}.instrument-speed header{padding:4px;font-size:9px}.instrument-speed small{font-size:7px}.instrument-track{height:96px}.instrument-window{right:4px;height:20px;min-width:35px}.instrument-window strong{font-size:14px}.instrument-tick{left:4px;right:4px}.instrument-tick b{font-size:9px}.instrument-tick.major:after{width:10px}.instrument-track:after{right:4px}}'+
+ '@media(max-height:500px) and (orientation:landscape){.instrument-speed{top:42%;--tick:11px;width:62px}.instrument-track{height:86px}.instrument-window{height:20px}.instrument-window strong{font-size:14px}}';
+ document.head.append(css);
+ let lastSpeed=-1,lastBucket=-1;
+ const originalRender=render;
+ render=function(){
+   originalRender();
+   if(h.hidden)return;
+   const val=Math.max(0,Number(speed.textContent)||0);
+   if(val===lastSpeed)return;lastSpeed=val;
+   const base=Math.floor(val/10)*10;
+   if(base!==lastBucket){lastBucket=base;
+     rows.forEach((label,i)=>{
+       const step=4-i,num=base+step*10,major=num%20===0,tick=label.parentElement;
+       label.textContent=major&&num>=0?String(num):'';
+       tick.classList.toggle('major',major);tick.classList.toggle('off',num<0);
+       tick.style.top='calc('+(-step)+' * var(--tick) - 6px)';
+     });
+   }
+   track.style.transform='translateY(calc('+((val-base)/10)+' * var(--tick)))';
+ };
+}
+
+
 $('hud').hidden=true;requestAnimationFrame(loop);
 </script></body></html>
