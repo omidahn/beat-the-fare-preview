@@ -78873,6 +78873,21 @@ let stepJetSurfaces=()=>{};
  for(const type of ['keydown','keyup'])input.addEventListener(type,e=>{
    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))e.stopPropagation();
  });
+ const activeThrottle={pointer:null};
+ function followPointer(e){
+  const area=input.getBoundingClientRect();
+  const top=area.top+8, range=Math.max(1,area.height-16);
+  input.value=String(Math.round(clamp((top+range-e.clientY)/range,0,1)*100));
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+ input.addEventListener('pointerdown',e=>{
+  if(mode!=='flying'||e.button!==0||activeThrottle.pointer!==null)return;
+  e.preventDefault();activeThrottle.pointer=e.pointerId;input.setPointerCapture(e.pointerId);followPointer(e);
+ });
+ input.addEventListener('pointermove',e=>{if(activeThrottle.pointer===e.pointerId){e.preventDefault();followPointer(e);}});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])input.addEventListener(type,e=>{
+  if(activeThrottle.pointer===e.pointerId){activeThrottle.pointer=null;}
+ });
  const resetFlight=reset;
  reset=function(){resetFlight();value=null;input.value='0';display.textContent='0%';input.setAttribute('aria-valuetext','0 percent');};
 })();
