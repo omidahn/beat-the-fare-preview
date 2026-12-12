@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+<head><script src="https://www.youtube.com/game_api/v1"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beat the Fare · Wonderfully Explained</title>
+<style>
+:root{color-scheme:light;--paper:#f0f3e8;--light:#fffef6;--ink:#172e2a;--sub:#405751;--line:#cbd5c7;--mint:#e1f4ae;--forest:#16372c;--orange:#ffd793;--warn:#7c352a}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 16px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,[tabindex="-1"]:focus-visible{outline:3px solid #6950c8;outline-offset:4px}
+button:disabled{cursor:default}
+.wrap{width:min(100% - 32px,868px);margin:24px auto}
+.board{position:relative;isolation:isolate;overflow:hidden;padding:32px clamp(18px,5vw,46px) 25px;border-radius:22px;background:#183c30;color:#f5faea}
+.board::after{content:"";position:absolute;z-index:-1;inset:0;background:radial-gradient(ellipse at 98% 20%,#56785b 0,transparent 58%);pointer-events:none}
+.brand,.overline,.chips,.ticket-top,.step-label,.note{text-transform:uppercase;letter-spacing:.13em;font-size:.73rem;font-weight:800}
+.brand{color:#d8e7c2}
+h1{margin:6px 0 0;font-size:clamp(2.6rem,9vw,5.25rem);letter-spacing:-.08em;line-height:1;text-wrap:balance}
+.controls{margin-top:19px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.chips{display:flex;gap:8px;align-items:center}
+.step{display:inline-grid;place-items:center;min-width:30px;min-height:30px;border:1px solid #a9baa1;border-radius:50%;font-variant-numeric:tabular-nums}
+.step[aria-current=step]{background:var(--mint);color:var(--forest);border-color:var(--mint)}
+.score{font-weight:750;color:#e3efd1;font-variant-numeric:tabular-nums}
+section{margin-top:22px}
+.intro{max-width:620px}
+.overline{color:#456659;margin:0 0 4px}
+h2{font-size:clamp(1.48rem,4.2vw,2.1rem);letter-spacing:-.04em;margin:0;line-height:1.12}
+.intro p:last-child{margin:9px 0 0;color:var(--sub)}
+.tickets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:17px}
+.ticket{background:var(--light);border:1px solid var(--line);border-radius:16px;overflow:hidden;min-width:0;box-shadow:0 5px 0 #dce5d8}
+.ticket[data-best=true]{border:2px solid #247a59}
+.ticket-top{padding:10px 15px;border-bottom:1px dashed #adc1aa;color:#365347;background:#e6eecc}
+.ticket-b .ticket-top{background:#ffead0;color:#624a2b}
+.ticket-main{padding:13px 15px 15px}
+.fare{font-size:clamp(2rem,7vw,3rem);font-weight:850;letter-spacing:-.075em;line-height:1;font-variant-numeric:tabular-nums}
+.base{color:var(--sub);font-size:.77rem;display:block;margin:4px 0 11px}
+.choose,.next{border:0;border-radius:11px;padding:10px 13px;min-height:44px;background:var(--forest);color:#fff;font-weight:750}
+.choose{width:100%;margin-top:2px}
+.choose:hover,.next:hover{background:#285746}
+.choose:disabled{background:#dce7dc;color:#294936}
+.fees{margin:9px 0 0;font-size:.9rem}
+.fees div{display:flex;gap:4px;justify-content:space-between;margin:3px 0}
+dt,dd{margin:0}dd{font-variant-numeric:tabular-nums}
+.fees .total{font-weight:850;border-top:1px dashed #a4baa8;padding-top:6px;margin-top:7px}
+.result{margin-top:15px;border-radius:14px;background:#e4eed0;padding:14px 16px;border:1px solid #c8d6b3}
+.result[data-correct=false]{background:#fff0d9;border-color:#e4d1ac}
+.result h3{margin:0;font-size:1.12rem;line-height:1.2}
+.result p{margin:6px 0 10px}
+.summary{background:var(--light);border:1px solid var(--line);border-radius:16px;padding:clamp(18px,5vw,38px)}
+.summary p{max-width:56ch}
+.play-tip{font-size:.8rem;margin:14px 0 0;color:var(--sub)}
+.note{margin:20px 0;color:#4f655c;letter-spacing:.06em}
+[hidden]{display:none!important}
+@media(max-width:365px){.wrap{width:calc(100% - 22px);margin-top:12px}.tickets{gap:8px}.ticket-main,.ticket-top{padding-left:9px;padding-right:9px}.choose{padding:6px}.fees{font-size:.82rem}}
+@media(prefers-reduced-motion:no-preference){.choose,.next{transition:background .16s ease}.result{animation:appear .24s both}@keyframes appear{from{transform:translateY(4px);opacity:.2}to{transform:none;opacity:1}}}
+#sdk-loading,#sdk-paused{max-width:38rem;margin:10vh auto;padding:1.5rem;color:inherit} #sdk-paused[hidden],#sdk-loading[hidden],main[hidden]{display:none!important}</style>
+</head>
+<body>
+<div id="sdk-loading" role="status">Loading Beat the Fare…</div><div id="sdk-paused" role="status" hidden>Game paused</div><main class="wrap" hidden>
+<header class="board">
+ <div class="brand">Wonderfully Explained · Travel desk</div>
+ <h1>Beat the Fare</h1>
+ <div class="controls">
+  <div class="chips" aria-label="Game progress">Rounds <span class="step" data-step="0">1</span><span class="step" data-step="1">2</span><span class="step" data-step="2">3</span></div>
+  <div class="score" id="score">0 correct</div>
+ </div>
+</header>
+<section id="game" aria-labelledby="question">
+ <div class="intro">
+  <p class="overline" id="round"></p>
+  <h2 tabindex="-1" id="question"></h2>
+  <p id="scenario"></p>
+ </div>
+ <div class="tickets" id="tickets"></div>
+ <p class="play-tip" id="tip">Check the fees for what you need, then pick the cheaper ticket to reveal both totals.</p>
+ <div id="result" class="result" hidden aria-labelledby="result-title">
+   <h3 id="result-title" tabindex="-1"></h3>
+   <p id="result-text"></p>
+   <button class="next" type="button" id="next">Next round</button>
+ </div>
+</section>
+<section class="summary" id="summary" hidden aria-labelledby="finish-title">
+ <p class="overline">Trip complete</p>
+ <h2 id="finish-title" tabindex="-1"></h2>
+ <p id="finish-note"></p>
+ <p>Compare the base fare plus the extras you actually need before you book.</p>
+ <button class="next" type="button" id="replay">Play again</button>
+</section>
+<footer class="note">Illustrative prices in US dollars. Not live fare quotes.</footer>
+</main>
+<script>
+"use strict";
+const rounds=[
+ {name:"Weekend away",need:"You need one overhead carry-on. You don’t need to pick a seat.",options:[{base:49,bag:35,seat:null},{base:69,bag:0,seat:null}],lesson:"The $49 fare is cheaper at first glance. Its $35 bag fee flips the result."},
+ {name:"Pick your seat",need:"You’re bringing only a small personal item, but you want to pick a specific seat.",options:[{base:91,bag:null,seat:0},{base:79,bag:null,seat:18}],lesson:"Skipping an overhead bag still leaves one add-on: the seat you want to pick."},
+ {name:"Pack for a week",need:"You need both an overhead carry-on and a seat of your choice.",options:[{base:85,bag:20,seat:12},{base:109,bag:0,seat:16}],lesson:"An included bag doesn’t automatically make a bundle cheaper. Price the whole trip."}
+];
+const el=id=>document.getElementById(id);
+const fmt=n=>"$"+n;
+const total=o=>o.base+(o.bag??0)+(o.seat??0);
+const amount=n=>n===null?"Not needed":n===0?"Included":fmt(n);
+let i=0, score=0, selected=null;
+let paused=false, loaded=false;
+const sdk=globalThis.ytgame;
+const inPlayables=Boolean(sdk?.IN_PLAYABLES_ENV);
+const host=el("game").closest("main");
+const safely=fn=>{try{return fn()}catch{return undefined}};
+function pause(){
+  paused=true;
+  if(loaded){host.hidden=true;el("sdk-paused").hidden=false;}
+}
+function resume(){
+  paused=false;
+  el("sdk-paused").hidden=true;
+  if(loaded)host.hidden=false;
+}
+if(inPlayables){
+  safely(()=>sdk.system.onPause(pause));
+  safely(()=>sdk.system.onResume(resume));
+}
+// Silent game: no audio generation or audio controls.
+function tickets(){
+ const options=rounds[i].options;
+ const lowest=Math.min(...options.map(total));
+ el("tickets").innerHTML=options.map((o,j)=>{
+   const letter="AB"[j];
+   const submitted=selected!==null;
+   const best=submitted&&total(o)===lowest;
+   return `<article class="ticket ticket-${letter.toLowerCase()}" data-best="${best}" aria-label="Fare ${letter}">
+      <div class="ticket-top">Fare ${letter}${best?" · Lower total":""}</div>
+      <div class="ticket-main">
+       <div class="fare">${fmt(o.base)}</div><span class="base">Base fare</span>
+       <dl class="fees">
+        <div><dt>Carry-on</dt><dd>${amount(o.bag)}</dd></div>
+        <div><dt>Seat choice</dt><dd>${amount(o.seat)}</dd></div>
+        ${submitted?`<div class="total"><dt>Total</dt><dd>${fmt(total(o))}</dd></div>`:""}
+        </dl>
+       <button class="choose" type="button" data-choice="${j}" aria-label="Choose fare ${letter}, ${o.base} dollars base fare" ${submitted?"hidden":""}>Choose ${letter}</button>
+      </div>
+    </article>`;
+ }).join("");
+}
+function ready(focus){
+  selected=null;
+  el("game").hidden=false;
+  el("summary").hidden=true;
+  el("result").hidden=true;
+  el("tip").hidden=false;
+  el("round").textContent=`Round ${i+1} of ${rounds.length} · ${rounds[i].name}`;
+  el("question").textContent="Which fare costs less in total?";
+  el("scenario").textContent=rounds[i].need;
+  document.querySelectorAll("[data-step]").forEach((step,j)=>{if(j===i)step.setAttribute("aria-current","step");else step.removeAttribute("aria-current")});
+  el("score").textContent=`${score} correct`;
+  tickets();
+  if(focus)el("question").focus();
+}
+function choose(j){
+  if(paused||!loaded||selected!==null||el("game").hidden||!rounds[i].options[j])return;
+  selected=j;
+  const r=rounds[i], amounts=r.options.map(total);
+  const win=amounts[0]<amounts[1]?0:1, diff=Math.abs(amounts[0]-amounts[1]), correct=j===win;
+  score+=Number(correct);
+  el("score").textContent=`${score} correct`;
+  tickets();
+  el("tip").hidden=true;
+  el("result").dataset.correct=String(correct);
+  el("result-title").textContent=correct?`Good pick. You saved ${fmt(diff)}.`:`Fare ${"AB"[win]} was ${fmt(diff)} cheaper.`;
+  el("result-text").textContent=r.lesson+` Both totals: ${fmt(amounts[0])} vs. ${fmt(amounts[1])}.`;
+  el("next").textContent=i===rounds.length-1?"See your score":"Next round";
+  el("result").hidden=false;
+  el("result-title").focus();
+}
+el("tickets").addEventListener("click",event=>{const b=event.target.closest("[data-choice]");if(b)choose(Number(b.dataset.choice));});
+el("next").addEventListener("click",()=>{
+ if(paused||!loaded||selected===null)return;
+ if(i<rounds.length-1){i++;ready(true);return;}
+ el("game").hidden=true;
+ document.querySelector("[aria-current=step]")?.removeAttribute("aria-current");
+ el("finish-title").textContent=`${score} out of ${rounds.length} correct`;
+ el("finish-note").textContent=score===rounds.length?"You spotted every hidden cost.":"The lowest sticker price isn’t always the cheapest ticket.";
+ el("summary").hidden=false;
+ el("finish-title").focus();
+});
+el("replay").addEventListener("click",()=>{if(paused||!loaded)return;i=0;score=0;ready(true);});
+requestAnimationFrame(()=>{
+  if(inPlayables)safely(()=>sdk.game.firstFrameReady());
+  requestAnimationFrame(()=>{
+    ready(false);
+    loaded=true;
+    el("sdk-loading").hidden=true;
+    if(paused){el("sdk-paused").hidden=false;}else{host.hidden=false;}
+    if(inPlayables)safely(()=>sdk.game.gameReady());
+  });
+});
+</script>
+</body>
+</html>
